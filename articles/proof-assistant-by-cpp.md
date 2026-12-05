@@ -289,12 +289,14 @@ R or_elim(Or<P, Q> p_or_q, Implies<P, R> p_implies_r, Implies<Q, R> q_implies_r)
 // P∨Q ⊢ Q∨P
 template <class P, class Q>
 Or<Q, P> or_comm(Or<P, Q> p_or_q) {
-  return or_elim<P, Q, Or<Q, P>>(           // 結論RはQ∨Pとする。
+  return or_elim<P, Q, Or<Q, P>>(  // 結論RはQ∨Pとする。
     p_or_q,
-    [](P p) { return or_right<Q, P>(p); },  // Pの場合: Q∨Pの右に入れる（P⇒Q∨Pの証明）
-    [](Q q) { return or_left<Q, P>(q); });  // Qの場合: Q∨Pの左に入れる（Q⇒Q∨Pの証明）
+    or_right<Q, P>,                // Pの場合: Q∨Pの右に入れる（P⇒Q∨Pの証明）
+    or_left<Q, P>);                // Qの場合: Q∨Pの左に入れる（Q⇒Q∨Pの証明）
 }
 ```
+
+`or_right<Q, P>`の代わりに、`[](P p) { return or_right<Q, P>(p); }`と書いても同じである。
 
 「または」を使う証明は、いつもこの形になる。結論を決めて、場合ごとの関数を渡す。
 
@@ -865,7 +867,7 @@ Or<Not<P>, Not<Q>> de_morgan_4(Not<And<P, Q>> h) {
       Not<Q> not_q = [=](Q q) { return h(And<P, Q>{p, q}); };       //   QもあるとP∧Qになり矛盾するので、¬Q
       return or_right<Not<P>, Not<Q>>(not_q);
     },
-    [](Not<P> not_p) { return or_left<Not<P>, Not<Q>>(not_p); });   // ¬Pの場合: そのまま左に入れる
+    or_left<Not<P>, Not<Q>>);                                       // ¬Pの場合: そのまま左に入れる
 }
 ```
 
@@ -893,7 +895,7 @@ Or<Not<P>, Q> implies_to_or(Implies<P, Q> f) {
   return or_elim<P, Not<P>, Or<Not<P>, Q>>(
     excluded_middle<P>(),
     [=](P p) { return or_right<Not<P>, Q>(f(p)); },            // Pの場合: Qを得て、右に入れる
-    [](Not<P> not_p) { return or_left<Not<P>, Q>(not_p); });   // ¬Pの場合: そのまま左に入れる
+    or_left<Not<P>, Q>);                                       // ¬Pの場合: そのまま左に入れる
 }
 ```
 
