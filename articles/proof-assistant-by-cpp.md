@@ -1041,3 +1041,7 @@ MLは、OCamlやF#の祖先にあたる言語である。機械学習のMLとは
 この付録の年代は、Fortran、Coq、Leanの部分を除いて、主に次の論文によった。
 
 https://homepages.inf.ed.ac.uk/wadler/papers/propositions-as-types/propositions-as-types.pdf
+
+## 参考文献
+
+https://qiita.com/gyu-don/items/cabf50df7a208727fd23
