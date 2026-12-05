@@ -28,6 +28,7 @@ https://qiita.com/gyu-don/items/cabf50df7a208727fd23
 
 ```cpp
 struct P {...};  // 命題
+
 P p = ...;       // 命題Pの証明
 ```
 
