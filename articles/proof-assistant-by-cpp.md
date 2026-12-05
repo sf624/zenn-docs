@@ -277,16 +277,26 @@ R or_elim(Or<P, Q> p_or_q, Implies<P, R> p_implies_r, Implies<Q, R> q_implies_r)
 
 `P∨Q ⊢ Q∨P`である。
 
+「かつの交換」では、`first`と`second`で中身を取り出して、逆の順に組み直した。「または」では、同じことができない。PとQのどちらが入っているか分からないので、取り出せないからである。使えるのは`or_elim`だけである。
+
+`or_elim`を使うには、3つのことを決める。
+
+1. `or_elim`が導く結論Rを何にするか。証明したい命題にすればよい。ここでは`Q∨P`である。この時点で、`or_elim`の第2、第3引数に渡すべき型は、`Implies<P, Or<Q, P>>`と`Implies<Q, Or<Q, P>>`となることが決まる。
+2. 第2引数 `Implies<P, R>`: Pの場合に、Rをどう作るか。ここでは`P⇒Q∨P`であり、`or_right`で示せる。
+3. 第3引数 `Implies<Q, R>`: Qの場合に、Rをどう作るか。ここでは`Q⇒Q∨P`であり、`or_left`で示せる。
+
 ```cpp
 // P∨Q ⊢ Q∨P
 template <class P, class Q>
 Or<Q, P> or_comm(Or<P, Q> p_or_q) {
-  return or_elim<P, Q, Or<Q, P>>(
+  return or_elim<P, Q, Or<Q, P>>(           // 結論RはQ∨Pとする。
     p_or_q,
-    [](P p) { return or_right<Q, P>(p); },  // Pの場合: 右に入れる
-    [](Q q) { return or_left<Q, P>(q); });  // Qの場合: 左に入れる
+    [](P p) { return or_right<Q, P>(p); },  // Pの場合: Q∨Pの右に入れる（P⇒Q∨Pの証明）
+    [](Q q) { return or_left<Q, P>(q); });  // Qの場合: Q∨Pの左に入れる（Q⇒Q∨Pの証明）
 }
 ```
+
+「または」を使う証明は、いつもこの形になる。結論を決めて、場合ごとの関数を渡す。
 
 ## 真と偽
 
