@@ -100,6 +100,18 @@ Implies<P, P> identity() {
 
 `template <class P>`は「任意の命題Pについて」と読む。以降、定理はこのように関数テンプレートとして書く。
 
+論理学では、証明を証明図という図に書く。上の2つの証明は、次のようになる。左が`identity_function`で、右が`identity`である。
+
+$$
+\genfrac{}{}{0pt}{0}{}{P} \qquad\qquad \dfrac{[P]^{1}}{P \Rightarrow P}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
+
+証明図は、上から下へ読む。横線の上にあるものから、下のものが得られる。線の右には、使った規則の名前を書く。「ならば」の作り方を、論理学では⇒導入という。
+
+左の図には、線がない。仮定のPが、そのまま結論である。右の図の`[P]`は、一時的に置いた仮定である。右肩の番号は、同じ番号の規則がその仮定を解消する、という印である。解消された仮定は、もう仮定ではない。だから右の図は、何も仮定せずに`P⇒P`を示している。C++では、ラムダ式の引数`P p`が`[P]`にあたる。
+
+以降の規則と証明にも、コードの後に証明図を添える。
+
 ### 検査のしかた
 
 一つ注意がある。C++のテンプレートは、使われて初めて本体が型検査される。定義を書いただけでは、間違った証明でもコンパイルが通ってしまう。
@@ -143,6 +155,12 @@ Q modus_ponens(Implies<P, Q> p_implies_q, P p) {
 }
 ```
 
+$$
+\dfrac{P \Rightarrow Q \quad P}{Q}\,{\scriptsize {\Rightarrow}\text{除去}}
+$$
+
+「ならば」の使い方を、⇒除去という。関数を1回呼ぶことが、線1本にあたる。
+
 この`modus_ponens`も、関数として書いた証明である。2つの引数が仮定で、戻り値の型Qが結論である。
 
 ### 定理：三段論法
@@ -162,6 +180,12 @@ Implies<P, R> syllogism(Implies<P, Q> p_implies_q, Implies<Q, R> q_implies_r) {
   };
 }
 ```
+
+$$
+\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{Q \Rightarrow R} \quad \dfrac{P \Rightarrow Q \quad [P]^{1}}{Q}\,{\scriptsize {\Rightarrow}\text{除去}}}{R}\,{\scriptsize {\Rightarrow}\text{除去}}}{P \Rightarrow R}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
+
+いちばん上に並ぶ命題のうち、`[ ]`のついていない`P⇒Q`と`Q⇒R`が、関数の引数である。
 
 `[=]`は、外側の変数をラムダ式の中でも使うための、キャプチャである。証明としては、「先に受け取った仮定は、後から仮定を足しても、そのまま使える」という意味である。ここでは、先に受け取った`p_implies_q`と`q_implies_r`を、Pを仮定した後でも使っている。
 
@@ -192,6 +216,12 @@ P and_left(And<P, Q> p_and_q) {
 }
 ```
 
+$$
+\dfrac{P \quad Q}{P \land Q}\,{\scriptsize {\land}\text{導入}} \qquad\qquad \dfrac{P \land Q}{P}\,{\scriptsize {\land}\text{除去}} \qquad\qquad \dfrac{P \land Q}{Q}\,{\scriptsize {\land}\text{除去}}
+$$
+
+左が∧導入で、残りの2つが∧除去である。
+
 ### 定理：かつの交換
 
 `P∧Q ⊢ Q∧P`である。
@@ -205,6 +235,10 @@ And<Q, P> and_comm(And<P, Q> p_and_q) {
   return And<Q, P>{q, p};  // 逆の順に組み直す。
 }
 ```
+
+$$
+\dfrac{\dfrac{P \land Q}{Q}\,{\scriptsize {\land}\text{除去}} \quad \dfrac{P \land Q}{P}\,{\scriptsize {\land}\text{除去}}}{Q \land P}\,{\scriptsize {\land}\text{導入}}
+$$
 
 ### 同値
 
@@ -226,6 +260,12 @@ Iff<And<P, Q>, And<Q, P>> and_comm_iff() {
   return {and_comm<P, Q>, and_comm<Q, P>};  // 行きの証明と、帰りの証明
 }
 ```
+
+$$
+\dfrac{\dfrac{\dfrac{\dfrac{[P \land Q]^{1}}{Q \land P}\,{\scriptsize \texttt{and\_comm}}}{P \land Q \Rightarrow Q \land P}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)} \quad \dfrac{\dfrac{[Q \land P]^{2}}{P \land Q}\,{\scriptsize \texttt{and\_comm}}}{Q \land P \Rightarrow P \land Q}\,{\scriptsize {\Rightarrow}\text{導入}\,(2)}}{(P \land Q \Rightarrow Q \land P) \land (Q \land P \Rightarrow P \land Q)}\,{\scriptsize {\land}\text{導入}}}{P \land Q \Leftrightarrow Q \land P}\,{\scriptsize \text{定義}}
+$$
+
+すでに証明した定理は、規則と同じように使える。線の右には、その関数の名前を書く。いちばん下の「定義」の線は、規則ではない。`⇔`を、その定義で書き換えただけである。
 
 ## PまたはQ
 
@@ -254,6 +294,12 @@ Or<P, Q> or_right(Q q) {
 }
 ```
 
+$$
+\dfrac{P}{P \lor Q}\,{\scriptsize {\lor}\text{導入}} \qquad\qquad \dfrac{Q}{P \lor Q}\,{\scriptsize {\lor}\text{導入}}
+$$
+
+どちらも、∨導入である。
+
 使い方は、「かつ」より少し難しい。`P∨Q`の証明があっても、PとQのどちらの証明が入っているかは分からない。だから、どちらの場合でも同じ結論Rが出ることを示す必要がある。これが場合分けである。
 
 ```cpp
@@ -269,6 +315,14 @@ R or_elim(Or<P, Q> p_or_q, Implies<P, R> p_implies_r, Implies<Q, R> q_implies_r)
 ```
 
 `index()`を確かめてから取り出しているので、`std::get`が例外を投げることはない。
+
+$$
+\dfrac{\genfrac{}{}{0pt}{0}{}{P \lor Q} \quad \dfrac{P \Rightarrow R \quad [P]^{1}}{R}\,{\scriptsize {\Rightarrow}\text{除去}} \quad \dfrac{Q \Rightarrow R \quad [Q]^{2}}{R}\,{\scriptsize {\Rightarrow}\text{除去}}}{R}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
+「または」の使い方を、∨除去という。∨除去は、場合ごとの仮定`[P]`と`[Q]`を、自分で解消する。C++では、`if`の中でだけ使う`std::get<0>(p_or_q)`が、`[P]`にあたる。
+
+`or_elim`は、この規則を関数にしたものである。関数は、仮定つきの証明をそのまま受け取れない。そこで、場合ごとの証明を、`P⇒R`と`Q⇒R`の形で受け取る。
 
 ### 定理：またはの交換
 
@@ -293,6 +347,12 @@ Or<Q, P> or_comm(Or<P, Q> p_or_q) {
 }
 ```
 
+$$
+\dfrac{\genfrac{}{}{0pt}{0}{}{P \lor Q} \quad \dfrac{[P]^{1}}{Q \lor P}\,{\scriptsize {\lor}\text{導入}} \quad \dfrac{[Q]^{2}}{Q \lor P}\,{\scriptsize {\lor}\text{導入}}}{Q \lor P}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
+`or_elim`の呼び出しは、∨除去の線1本として書いた。場合ごとに渡した関数の引数が、`[P]`と`[Q]`にあたる。以降の証明図でも、`or_elim`はこう書く。
+
 `or_right<Q, P>`の代わりに、`[](P p) { return or_right<Q, P>(p); }`と書いても同じである。ちょうど合う定理がすでにあるときは、その関数をそのまま渡せばよい。ないときは、ラムダ式を書いて、その場で証明する。この後の証明には、そういうラムダ式が何度も出てくる。
 
 「または」を使う証明は、いつもこの形になる。結論を決めて、場合ごとの関数を渡す。
@@ -308,6 +368,12 @@ struct True {};
 
 True trivial{};  // 何も仮定せずに証明できる
 ```
+
+$$
+\dfrac{}{\top}\,{\scriptsize {\top}\text{導入}}
+$$
+
+線の上には何もない。何も要らないからである。
 
 使い方はない。`True`の証明を持っていても、そこから得られるものは何もない。
 
@@ -336,6 +402,10 @@ P absurd(False) {
   std::abort();  // ここには決して到達しない
 }
 ```
+
+$$
+\dfrac{\bot}{P}\,{\scriptsize {\bot}\text{除去}}
+$$
 
 値を返さないので、約束を破っているように見える。しかし約束は、「どんな引数を渡されても、値を返して終わる」ということだった。`absurd`に渡せる引数は1つもない。だから破りようがない。本体に何を書いても同じである[^zero-cases]。
 
@@ -368,6 +438,12 @@ False non_contradiction(And<P, Not<P>> h) {
 }
 ```
 
+$$
+\dfrac{\dfrac{\dfrac{P \land \lnot P}{\lnot P}\,{\scriptsize {\land}\text{除去}}}{P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \dfrac{P \land \lnot P}{P}\,{\scriptsize {\land}\text{除去}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}
+$$
+
+`¬P`は、`P⇒⊥`の別名だった。図では、「定義」の線で`P⇒⊥`に書き換えてから、⇒除去を使う。C++では、この書き換えに何も書かなくてよい。
+
 戻り値が`False`の関数なので、これは引数の否定の証明である。
 
 Pと`¬P`の証明が両方あれば、`absurd`と合わせて、どんな命題Qも証明できる。
@@ -379,6 +455,10 @@ Q explosion(P p, Not<P> not_p) {
   return absurd<Q>(not_p(p));
 }
 ```
+
+$$
+\dfrac{\dfrac{\dfrac{\lnot P}{P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \genfrac{}{}{0pt}{0}{}{P}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{Q}\,{\scriptsize {\bot}\text{除去}}
+$$
 
 ### 定理：二重否定の導入
 
@@ -397,6 +477,10 @@ Not<Not<P>> double_negation_intro(P p) {
   };
 }
 ```
+
+$$
+\dfrac{\dfrac{\dfrac{\dfrac{[\lnot P]^{1}}{P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \genfrac{}{}{0pt}{0}{}{P}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{\lnot P \Rightarrow \bot}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot \lnot P}\,{\scriptsize \text{定義}}
+$$
 
 やっていることは、矛盾律と同じである。矛盾律は、Pの証明と`¬P`の証明を同時に受け取った。こちらはPの証明を先に受け取り、`¬P`の証明を後から受け取る。先に受け取ったPの証明は、`[p]`でラムダ式の中に持ち込んでいる。
 
@@ -444,6 +528,12 @@ P double_negation_elim(Not<Not<P>> not_not_p) {
 }
 ```
 
+$$
+\dfrac{\dfrac{}{P \lor \lnot P}\,{\scriptsize \text{排中律}} \quad \genfrac{}{}{0pt}{0}{}{[P]^{1}} \quad \dfrac{\dfrac{\dfrac{\lnot \lnot P}{\lnot P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \genfrac{}{}{0pt}{0}{}{[\lnot P]^{2}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{P}\,{\scriptsize {\bot}\text{除去}}}{P}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
+線の上に何もない`P∨¬P`は、公理である。
+
 定義がないので、リンクして実行することはできない。しかし型検査は通る。証明は実行するものではないので、それで困らない。
 
 試しに使ってリンクすると、GCCとGNUのリンカでは、次のエラーになる。
@@ -470,6 +560,10 @@ P anything() {
   return absurd<P>(oops());  // どんな命題でも証明できてしまう
 }
 ```
+
+$$
+\dfrac{\dfrac{}{\bot}\,{\scriptsize \texttt{oops}}}{P}\,{\scriptsize {\bot}\text{除去}}
+$$
 
 これも型検査は通る。公理は少ないほうがよい。そして、証明がどの公理に頼ったかは、確かめられるようにしておく必要がある。
 
@@ -605,6 +699,26 @@ Leanで証明を書くと、エディタがこの「手元と目標」を表示�
 | ⊤の作り方 | `True{}` |
 | ⊥の使い方 | 対応する書き方がない（`absurd`で代用した） |
 
+証明図で書くと、次のとおりである。
+
+$$
+\dfrac{\begin{matrix}[P]^{1}\\ \vdots\\ Q\end{matrix}}{P \Rightarrow Q}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)} \qquad\qquad \dfrac{P \Rightarrow Q \quad P}{Q}\,{\scriptsize {\Rightarrow}\text{除去}}
+$$
+
+$$
+\dfrac{P \quad Q}{P \land Q}\,{\scriptsize {\land}\text{導入}} \qquad\qquad \dfrac{P \land Q}{P}\,{\scriptsize {\land}\text{除去}} \qquad\qquad \dfrac{P \land Q}{Q}\,{\scriptsize {\land}\text{除去}}
+$$
+
+$$
+\dfrac{P}{P \lor Q}\,{\scriptsize {\lor}\text{導入}} \qquad\qquad \dfrac{Q}{P \lor Q}\,{\scriptsize {\lor}\text{導入}} \qquad\qquad \dfrac{\begin{matrix}\phantom{[P]^{1}}\\ \phantom{\vdots}\\ P \lor Q\end{matrix} \quad \begin{matrix}[P]^{1}\\ \vdots\\ R\end{matrix} \quad \begin{matrix}[Q]^{2}\\ \vdots\\ R\end{matrix}}{R}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
+$$
+\dfrac{}{\top}\,{\scriptsize {\top}\text{導入}} \qquad\qquad \dfrac{\bot}{P}\,{\scriptsize {\bot}\text{除去}}
+$$
+
+縦の点は、仮定から結論までの証明を表す。⇒導入と∨除去は、番号のついた仮定を解消する。C++では、解消される仮定は、ラムダ式か関数の引数になる。∨除去の`[P]`と`[Q]`が、`or_elim`に渡すラムダ式の引数になるのは、そのためである。
+
 `and_intro`や`or_elim`のような関数は、規則そのものではない。本体の中でこれらの規則を使って証明した、定理である。
 
 ### ヒルベルト流の公理
@@ -673,6 +787,8 @@ Leanで証明を書くと、エディタがこの「手元と目標」を表示�
 
 表の式は、コードのコメントと同じ形で書いた。`⊢`の左が仮定で、関数の引数にあたる。右が結論で、戻り値の型にあたる。法則によっては、`⊢`のない形のほうがよく知られている。例えば対偶は、`(P⇒Q)⇒(¬Q⇒¬P)`と書くことが多い。本文の「作り方」で見たとおり、仮定を`⊢`の左に置くか、結論の側の「ならば」に移すかの違いであって、同じ法則である。
 
+それぞれの証明に、証明図を添える。`or_elim`は∨除去の線として、`absurd`は⊥除去の線として書く。
+
 ### 「ならば」と否定
 
 モーダストレンスは、モーダスポネンスを逆向きに使う。Pを仮定するとQが出るが、Qは成り立たない。だからPも成り立たない。
@@ -688,6 +804,10 @@ Not<P> modus_tollens(Implies<P, Q> p_implies_q, Not<Q> not_q) {
 }
 ```
 
+$$
+\dfrac{\dfrac{\dfrac{\dfrac{\lnot Q}{Q \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \dfrac{P \Rightarrow Q \quad [P]^{1}}{Q}\,{\scriptsize {\Rightarrow}\text{除去}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{P \Rightarrow \bot}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot P}\,{\scriptsize \text{定義}}
+$$
+
 対偶は、同じことを「ならば」の形で述べたものである。
 
 ```cpp
@@ -697,6 +817,10 @@ Implies<Not<Q>, Not<P>> contraposition(Implies<P, Q> p_implies_q) {
   return [=](Not<Q> not_q) { return modus_tollens<P, Q>(p_implies_q, not_q); };
 }
 ```
+
+$$
+\dfrac{\dfrac{P \Rightarrow Q \quad [\lnot Q]^{1}}{\lnot P}\,{\scriptsize \texttt{modus\_tollens}}}{\lnot Q \Rightarrow \lnot P}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
 
 ### 「または」の使い方
 
@@ -715,6 +839,10 @@ Q disjunctive_syllogism(Or<P, Q> p_or_q, Not<P> not_p) {
 }
 ```
 
+$$
+\dfrac{\genfrac{}{}{0pt}{0}{}{P \lor Q} \quad \dfrac{\dfrac{\dfrac{\lnot P}{P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \genfrac{}{}{0pt}{0}{}{[P]^{1}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{Q}\,{\scriptsize {\bot}\text{除去}} \quad \genfrac{}{}{0pt}{0}{}{[Q]^{2}}}{Q}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
 構成的ジレンマは、場合ごとに別の結論を出して、それを「または」でまとめる。
 
 ```cpp
@@ -728,6 +856,10 @@ Or<R, S> constructive_dilemma(Or<P, Q> p_or_q, Implies<P, R> p_implies_r,
     [=](Q q) { return or_right<R, S>(q_implies_s(q)); });  // Qの場合: Sを得て、右に入れる
 }
 ```
+
+$$
+\dfrac{\genfrac{}{}{0pt}{0}{}{P \lor Q} \quad \dfrac{\dfrac{P \Rightarrow R \quad [P]^{1}}{R}\,{\scriptsize {\Rightarrow}\text{除去}}}{R \lor S}\,{\scriptsize {\lor}\text{導入}} \quad \dfrac{\dfrac{Q \Rightarrow S \quad [Q]^{2}}{S}\,{\scriptsize {\Rightarrow}\text{除去}}}{R \lor S}\,{\scriptsize {\lor}\text{導入}}}{R \lor S}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
 
 分配法則は、「かつ」を「または」の中へ配る。
 
@@ -743,6 +875,10 @@ Or<And<P, Q>, And<P, R>> distribute(And<P, Or<Q, R>> h) {
 }
 ```
 
+$$
+\scriptsize \dfrac{\dfrac{P \land (Q \lor R)}{Q \lor R}\,{\sixptsize {\land}\text{除去}} \; \dfrac{\dfrac{\dfrac{P \land (Q \lor R)}{P}\,{\sixptsize {\land}\text{除去}} \; \genfrac{}{}{0pt}{0}{}{[Q]^{1}}}{P \land Q}\,{\sixptsize {\land}\text{導入}}}{(P \land Q) \lor (P \land R)}\,{\sixptsize {\lor}\text{導入}} \; \dfrac{\dfrac{\dfrac{P \land (Q \lor R)}{P}\,{\sixptsize {\land}\text{除去}} \; \genfrac{}{}{0pt}{0}{}{[R]^{2}}}{P \land R}\,{\sixptsize {\land}\text{導入}}}{(P \land Q) \lor (P \land R)}\,{\sixptsize {\lor}\text{導入}}}{(P \land Q) \lor (P \land R)}\,{\sixptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
 「または」から「ならば」を作ることもできる。
 
 ```cpp
@@ -757,6 +893,10 @@ Implies<P, Q> or_to_implies(Or<Not<P>, Q> h) {
   };
 }
 ```
+
+$$
+\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{\lnot P \lor Q} \quad \dfrac{\dfrac{\dfrac{[\lnot P]^{2}}{P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \genfrac{}{}{0pt}{0}{}{[P]^{1}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{Q}\,{\scriptsize {\bot}\text{除去}} \quad \genfrac{}{}{0pt}{0}{}{[Q]^{3}}}{Q}\,{\scriptsize {\lor}\text{除去}\,(2, 3)}}{P \Rightarrow Q}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
 
 ### カリー化
 
@@ -778,6 +918,14 @@ Implies<And<P, Q>, R> uncurry(Implies<P, Implies<Q, R>> f) {
 }
 ```
 
+$$
+\dfrac{\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{P \land Q \Rightarrow R} \quad \dfrac{[P]^{1} \quad [Q]^{2}}{P \land Q}\,{\scriptsize {\land}\text{導入}}}{R}\,{\scriptsize {\Rightarrow}\text{除去}}}{Q \Rightarrow R}\,{\scriptsize {\Rightarrow}\text{導入}\,(2)}}{P \Rightarrow (Q \Rightarrow R)}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
+
+$$
+\dfrac{\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{P \Rightarrow (Q \Rightarrow R)} \quad \dfrac{[P \land Q]^{1}}{P}\,{\scriptsize {\land}\text{除去}}}{Q \Rightarrow R}\,{\scriptsize {\Rightarrow}\text{除去}} \quad \dfrac{[P \land Q]^{1}}{Q}\,{\scriptsize {\land}\text{除去}}}{R}\,{\scriptsize {\Rightarrow}\text{除去}}}{P \land Q \Rightarrow R}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}
+$$
+
 ### ド・モルガンの法則
 
 ド・モルガンの法則は、向きを分けると4つある。そのうち3つは、排中律なしで証明できる。
@@ -794,6 +942,10 @@ And<Not<P>, Not<Q>> de_morgan_1(Not<Or<P, Q>> h) {
 }
 ```
 
+$$
+\scriptsize \dfrac{\dfrac{\dfrac{\dfrac{\dfrac{\lnot (P \lor Q)}{P \lor Q \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[P]^{1}}{P \lor Q}\,{\sixptsize {\lor}\text{導入}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{P \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot P}\,{\sixptsize \text{定義}} \; \dfrac{\dfrac{\dfrac{\dfrac{\lnot (P \lor Q)}{P \lor Q \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[Q]^{2}}{P \lor Q}\,{\sixptsize {\lor}\text{導入}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{Q \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(2)}}{\lnot Q}\,{\sixptsize \text{定義}}}{\lnot P \land \lnot Q}\,{\sixptsize {\land}\text{導入}}
+$$
+
 2つ目は、その逆の`¬P∧¬Q ⊢ ¬(P∨Q)`である。
 
 ```cpp
@@ -805,6 +957,10 @@ Not<Or<P, Q>> de_morgan_2(And<Not<P>, Not<Q>> h) {
   };
 }
 ```
+
+$$
+\scriptsize \dfrac{\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{[P \lor Q]^{1}} \; \dfrac{\dfrac{\dfrac{\lnot P \land \lnot Q}{\lnot P}\,{\sixptsize {\land}\text{除去}}}{P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \genfrac{}{}{0pt}{0}{}{[P]^{2}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}} \; \dfrac{\dfrac{\dfrac{\lnot P \land \lnot Q}{\lnot Q}\,{\sixptsize {\land}\text{除去}}}{Q \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \genfrac{}{}{0pt}{0}{}{[Q]^{3}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{\bot}\,{\sixptsize {\lor}\text{除去}\,(2, 3)}}{P \lor Q \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot (P \lor Q)}\,{\sixptsize \text{定義}}
+$$
 
 3つ目は、`¬P∨¬Q ⊢ ¬(P∧Q)`である。
 
@@ -821,6 +977,10 @@ Not<And<P, Q>> de_morgan_3(Or<Not<P>, Not<Q>> h) {
 }
 ```
 
+$$
+\scriptsize \dfrac{\dfrac{\dfrac{\genfrac{}{}{0pt}{0}{}{\lnot P \lor \lnot Q} \; \dfrac{\dfrac{[\lnot P]^{2}}{P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[P \land Q]^{1}}{P}\,{\sixptsize {\land}\text{除去}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}} \; \dfrac{\dfrac{[\lnot Q]^{3}}{Q \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[P \land Q]^{1}}{Q}\,{\sixptsize {\land}\text{除去}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{\bot}\,{\sixptsize {\lor}\text{除去}\,(2, 3)}}{P \land Q \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot (P \land Q)}\,{\sixptsize \text{定義}}
+$$
+
 4つ目の`¬(P∧Q) ⊢ ¬P∨¬Q`だけは、排中律が要る。後で証明する。
 
 ### 否定を重ねる
@@ -834,6 +994,10 @@ Not<P> triple_negation(Not<Not<Not<P>>> h) {
   return [=](P p) { return h(double_negation_intro<P>(p)); };  // Pなら¬¬Pなので、¬¬¬Pと矛盾する
 }
 ```
+
+$$
+\dfrac{\dfrac{\dfrac{\dfrac{\lnot \lnot \lnot P}{\lnot \lnot P \Rightarrow \bot}\,{\scriptsize \text{定義}} \quad \dfrac{[P]^{1}}{\lnot \lnot P}\,{\scriptsize \texttt{double\_negation\_intro}}}{\bot}\,{\scriptsize {\Rightarrow}\text{除去}}}{P \Rightarrow \bot}\,{\scriptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot P}\,{\scriptsize \text{定義}}
+$$
 
 逆向きの`¬P ⊢ ¬¬¬P`は、`double_negation_intro`のPに`¬P`を入れたものである。
 
@@ -849,6 +1013,10 @@ Not<Not<Or<P, Not<P>>>> not_not_excluded_middle() {
   };
 }
 ```
+
+$$
+\scriptsize \dfrac{\dfrac{\dfrac{\dfrac{[\lnot (P \lor \lnot P)]^{1}}{P \lor \lnot P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{\dfrac{\dfrac{\dfrac{\dfrac{[\lnot (P \lor \lnot P)]^{1}}{P \lor \lnot P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[P]^{2}}{P \lor \lnot P}\,{\sixptsize {\lor}\text{導入}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{P \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(2)}}{\lnot P}\,{\sixptsize \text{定義}}}{P \lor \lnot P}\,{\sixptsize {\lor}\text{導入}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{\lnot (P \lor \lnot P) \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(1)}}{\lnot \lnot (P \lor \lnot P)}\,{\sixptsize \text{定義}}
+$$
 
 直観主義論理は、排中律を証明できない。しかし、その否定も証明できない。いま見たとおり、否定すると矛盾するからである。
 
@@ -874,6 +1042,10 @@ Or<Not<P>, Not<Q>> de_morgan_4(Not<And<P, Q>> h) {
 }
 ```
 
+$$
+\scriptsize \dfrac{\dfrac{}{P \lor \lnot P}\,{\sixptsize \text{排中律}} \quad \dfrac{\dfrac{\dfrac{\dfrac{\dfrac{\lnot (P \land Q)}{P \land Q \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \dfrac{[P]^{1} \; [Q]^{3}}{P \land Q}\,{\sixptsize {\land}\text{導入}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{Q \Rightarrow \bot}\,{\sixptsize {\Rightarrow}\text{導入}\,(3)}}{\lnot Q}\,{\sixptsize \text{定義}}}{\lnot P \lor \lnot Q}\,{\sixptsize {\lor}\text{導入}} \; \dfrac{[\lnot P]^{2}}{\lnot P \lor \lnot Q}\,{\sixptsize {\lor}\text{導入}}}{\lnot P \lor \lnot Q}\,{\sixptsize {\lor}\text{除去}\,(1, 2)}
+$$
+
 次は、対偶の逆向きである。対偶から元の命題に戻るには、排中律が要る。
 
 ```cpp
@@ -889,6 +1061,10 @@ Implies<P, Q> contraposition_converse(Implies<Not<Q>, Not<P>> f) {
 }
 ```
 
+$$
+\footnotesize \dfrac{\dfrac{\dfrac{}{Q \lor \lnot Q}\,{\sixptsize \text{排中律}} \quad \genfrac{}{}{0pt}{0}{}{[Q]^{2}} \; \dfrac{\dfrac{\dfrac{\dfrac{\lnot Q \Rightarrow \lnot P \; [\lnot Q]^{3}}{\lnot P}\,{\sixptsize {\Rightarrow}\text{除去}}}{P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \genfrac{}{}{0pt}{0}{}{[P]^{1}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{Q}\,{\sixptsize {\bot}\text{除去}}}{Q}\,{\sixptsize {\lor}\text{除去}\,(2, 3)}}{P \Rightarrow Q}\,{\sixptsize {\Rightarrow}\text{導入}\,(1)}
+$$
+
 「ならば」から「または」を作る。先ほどの`or_to_implies`の逆である。
 
 ```cpp
@@ -901,6 +1077,10 @@ Or<Not<P>, Q> implies_to_or(Implies<P, Q> f) {
     or_left<Not<P>, Q>);                                       // ¬Pの場合: そのまま左に入れる
 }
 ```
+
+$$
+\dfrac{\dfrac{}{P \lor \lnot P}\,{\scriptsize \text{排中律}} \quad \dfrac{\dfrac{P \Rightarrow Q \quad [P]^{1}}{Q}\,{\scriptsize {\Rightarrow}\text{除去}}}{\lnot P \lor Q}\,{\scriptsize {\lor}\text{導入}} \quad \dfrac{[\lnot P]^{2}}{\lnot P \lor Q}\,{\scriptsize {\lor}\text{導入}}}{\lnot P \lor Q}\,{\scriptsize {\lor}\text{除去}\,(1, 2)}
+$$
 
 最後に、パースの法則である。付録Aで、足すと古典論理になる命題の1つとして挙げた。排中律から証明できる。
 
@@ -917,6 +1097,10 @@ P peirce(Implies<Implies<P, Q>, P> f) {
     });
 }
 ```
+
+$$
+\footnotesize \dfrac{\dfrac{}{P \lor \lnot P}\,{\sixptsize \text{排中律}} \quad \genfrac{}{}{0pt}{0}{}{[P]^{1}} \; \dfrac{\genfrac{}{}{0pt}{0}{}{(P \Rightarrow Q) \Rightarrow P} \; \dfrac{\dfrac{\dfrac{\dfrac{[\lnot P]^{2}}{P \Rightarrow \bot}\,{\sixptsize \text{定義}} \; \genfrac{}{}{0pt}{0}{}{[P]^{3}}}{\bot}\,{\sixptsize {\Rightarrow}\text{除去}}}{Q}\,{\sixptsize {\bot}\text{除去}}}{P \Rightarrow Q}\,{\sixptsize {\Rightarrow}\text{導入}\,(3)}}{P}\,{\sixptsize {\Rightarrow}\text{除去}}}{P}\,{\sixptsize {\lor}\text{除去}\,(1, 2)}
+$$
 
 排中律を使った証明は、本文の`double_negation_elim`と同じく、型検査は通るがリンクはできない。
 
